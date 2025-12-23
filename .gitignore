@@ -1,0 +1,6 @@
+*.exe
+.terraform
+.terraform.lock*
+terraform-profile*
+backend.tf
+provider.tf

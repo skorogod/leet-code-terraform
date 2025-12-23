@@ -1,0 +1,42 @@
+image:
+  name: alpine/terragrunt
+  entrypoint:
+    - '/usr/bin/env'
+    - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+
+before_script:
+  - rm -rf .terraform
+  - terragrunt --version
+  - echo "TEST VAR $TF_VAR_GITLAB_ACCESS_TOKEN"
+  - echo "$TERRAFORM_PROVIDER" > ~/.terraformrc
+  - echo "$YC_CREDS" > /home/key.json
+  - cat ~/.terraformrc
+  - terragrunt providers lock --terragrunt-working-dir=environments/develop -net-mirror=https://terraform-mirror.yandexcloud.net -platform=linux_amd64 yandex-cloud/yandex
+  - terragrunt init  --terragrunt-working-dir=environments/develop
+
+stages:
+  - validate
+  - plan
+  - apply
+
+validate:
+  stage: validate
+  script: terragrunt run-all validate
+
+plan:
+  stage: plan
+  script:
+   - terragrunt plan -out "profile" --terragrunt-working-dir=environments/develop
+  dependencies:
+    - validate
+  artifacts:
+    paths:
+      - profile
+
+apply:
+  stage: apply
+  script:
+    - terragrunt apply --terragrunt-working-dir=environments/develop  "profile"
+  dependencies:
+    - plan
+  when: manual
